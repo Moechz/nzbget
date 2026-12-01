@@ -12,7 +12,7 @@
 # configuration: the well-known control password and the dummy news-server
 # account of the template. On first start, and once when upgrading from a
 # package that still used the shipped default, a random web login is generated,
-# written to nzbget.conf (mode 0600) and printed once in the container log. The
+# written to nzbget.conf (mode 0600) and to control-password.txt, never to the log. The
 # dummy server is deactivated so a fresh install never tries to reach the
 # placeholder hostname. The values are read from the image's own template, so
 # this package itself contains no credential.
@@ -89,13 +89,19 @@ if [ "$first_run" = yes ] || [ -z "$password" ] \
   password=$(generate_password)
   conf_set ControlPassword "$password"
   [ -n "$(conf_get ControlUsername)" ] || conf_set ControlUsername nzbget
+  # F10: never print the credential itself. Write it to an owner-only file in
+  # the data folder, which the user can open in File Manager, and log only the
+  # location. The config file holds the same value for API/automation use.
+  ( umask 077; printf '%s\n' "$password" > "$CONFIG_DIR/control-password.txt" )
+  chmod 600 "$CONFIG_DIR/control-password.txt" 2>/dev/null || true
   echo "--------------------------------------------------------------"
   echo " NZBGet web login generated for this installation"
   echo "   user      $(conf_get ControlUsername)"
-  echo "   password  $password"
-  echo " Stored in /config/nzbget.conf (ControlPassword, mode 0600)."
-  echo " Change it in Settings -> Security. Show it again with:"
-  echo "   docker logs nzbgetdocker | grep -A3 'web login generated'"
+  echo "   password  written to /config/control-password.txt (mode 0600)"
+  echo " Open it in File Manager:"
+  echo "   DockerAppData/nzbgetdocker/config/control-password.txt"
+  echo " or:  docker exec nzbgetdocker cat /config/control-password.txt"
+  echo " Change it in Settings -> Security."
   echo "--------------------------------------------------------------"
 fi
 

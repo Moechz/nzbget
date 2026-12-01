@@ -1,0 +1,10 @@
+# smoke.py probe overrides for the NZBGet package.
+#
+# The web UI is authentication-protected: an unauthenticated GET / answers
+# "401 Unauthorized" with an empty body by design, so the default 200/OK body
+# heuristics (minimum body size, 2xx/3xx) do not apply. The real functional
+# probe is test/smoke.sh, which logs in with the generated password, calls the
+# JSON-RPC API and verifies that the password is not written to the log.
+checks:
+  - url: /
+    expect_status: [401]

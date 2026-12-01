@@ -1,9 +1,9 @@
 # ===========================================================================
 # NZBGet for TerraMaster TOS 7 (Docker application)
 # ===========================================================================
-# Upstream image : linuxserver/nzbget:26.3.20261120 (Docker Hub, used unmodified)
+# Upstream image : linuxserver/nzbget:26.3.20261127 (Docker Hub, used unmodified)
 #                  -> https://github.com/nzbgetcom/nzbget  (GPL-2.0; NZBGet 26.3)
-#                  -> multi-arch index sha256:217c7028b9d671b34bfb60adcd09f3d6d24761226ec7025b3438eaa55fc0728e
+#                  -> multi-arch index sha256:c2c2d92d62e6c1c2ed054fc0bbfc9ca3629b38ba7d10714af0031a46ea92e18d
 #
 # Ports   : host 8017 -> container 6789. The host port is in the
 #           TOS-recommended 8000-19999 range and is not one of the reserved
@@ -36,7 +36,7 @@
 
 services:
   nzbgetdocker:
-    image: linuxserver/nzbget:26.3.20261120
+    image: linuxserver/nzbget:26.3.20261127@sha256:c2c2d92d62e6c1c2ed054fc0bbfc9ca3629b38ba7d10714af0031a46ea92e18d
     container_name: nzbgetdocker
     restart: unless-stopped
     user: "1000:1000"

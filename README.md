@@ -11,7 +11,7 @@ NZBGet on TOS 7 through the App Center:
 - `config.ini` — TOS application metadata (`application_type: docker`, id `nzbgetdocker`)
 - `nzbgetdocker.lang` — 23-language superset (TOS requires 14)
 - `nzbgetdocker.svg` — application icon
-- `docker-compose.yml` — one service, image `linuxserver/nzbget:26.3.20261120`
+- `docker-compose.yml` — one service, image `linuxserver/nzbget:26.3.20261127`
 
 NZBGet is a lightweight Usenet downloader written in C++: it fetches NZBs from
 the news server you configure, verifies and repairs them with PAR2, unpacks the
@@ -24,7 +24,7 @@ all persistent data below the application data folder.
 ```
 .
 ├── src/                     files that go into the package
-│   ├── config.ini           TOS App Center metadata (help -> PRIVACY.md)
+│   ├── config.ini           TOS App Center metadata (help -> rendered help page)
 │   ├── nzbgetdocker.lang    23-language descriptions (max 512 chars each)
 │   ├── nzbgetdocker.svg     icon
 │   ├── docker-compose.yml   service definition (image, port, volumes, hardening)
@@ -33,6 +33,7 @@ all persistent data below the application data folder.
 ├── scripts/build.sh         package one architecture: stage -> verify -> tar.gz
 ├── scripts/build-dual.sh    build x86_64 + aarch64 and run the official check
 ├── tools/verify.py          review-standards self-check (hard gate for the build)
+├── docs/index.md            public help page (GitHub Pages target of the help field)
 ├── test/install-and-verify.sh  on-device end-to-end check (needs root; not run here)
 ├── PRIVACY.md               privacy policy (linked from the app's help field)
 ├── NOTICE.md                licences, image digests, trademarks
@@ -45,13 +46,14 @@ all persistent data below the application data folder.
 
 | | |
 |---|---|
-| Container image | `linuxserver/nzbget:26.3.20261120` (Docker Hub, used unmodified, multi-arch) |
+| Container image | `linuxserver/nzbget:26.3.20261127` pinned by index digest (Docker Hub, used unmodified, multi-arch) |
 | Open | `http://<NAS-IP>:8017/` (container port 6789) |
 | Runs as | non-root, `user: "1000:1000"`, `cap_drop: [ALL]`, `no-new-privileges` |
 | Persistent data | `/config` → `/Volume1/DockerAppData/nzbgetdocker/config`, `/downloads` → `/Volume1/DockerAppData/nzbgetdocker/downloads` |
 | Logs | `docker logs nzbgetdocker` plus `config/nzbget-YYYY-MM-DD.log` (3-day rotation) |
 | Web login | user `nzbget`, **random password generated on first start** |
 | Network | one published port, no `network_mode: host`, no Docker socket |
+| Restart | `restart: unless-stopped` (returns with DockerEngine after a NAS reboot) |
 
 The upstream image starts its own s6-overlay v3 supervisor as root; that cannot
 run inside a non-root container, so `src/entrypoint.sh` performs the same
@@ -64,15 +66,18 @@ nor this repository contains a credential string.
 
 ## First start and the web login
 
-On the first start the wrapper generates a 32-hex-character control password,
-writes it to `config/nzbget.conf` (mode 0600, directory 0700) and prints it once:
+On the first start the wrapper generates a 32-hex-character control password and
+writes it to `config/nzbget.conf` (mode 0600, directory 0700) and to
+`config/control-password.txt` (mode 0600). It is **not** written to the
+container log. Read it in File Manager, or with:
 
 ```bash
-docker logs nzbgetdocker | grep -A3 'web login generated'
+docker exec nzbgetdocker cat /config/control-password.txt
 ```
 
 Sign in with user `nzbget` and that password, then change it under
-**Settings → Security**. The password survives restarts and updates; it is
+**Settings → Security**. The password file is only rewritten when a new password
+is generated. The password survives restarts and updates; it is
 generated only when the file has no password or still contains the upstream
 default. Because NZBGet answers unauthenticated requests from `127.0.0.1` by
 default (`AuthorizedIP=127.0.0.1`, used by the health check), only remote
@@ -145,7 +150,7 @@ NZBGet is **GPL-2.0** (verified against the upstream `COPYING` file; the
 LinuxServer image label records GPL-3.0-only, see `NOTICE.md` §1). The container
 image is the official multi-arch image from Docker Hub, used unmodified and not
 redistributed here. Alpine Linux 3.24.4, 7-Zip 26.01, UnRAR 7.30 beta 2,
-OpenSSL 3.5.9, Python 3.14.10, Apprise 2.3.0 and the s6-overlay init keep their
+OpenSSL 3.5.9, libxml2 2.13.9-r5, Python 3.14.10, Apprise 2.3.0 and the s6-overlay init keep their
 own licences. NZBGet, LinuxServer.io, TerraMaster and Docker are trademarks of
 their owners; this is an independent community package, not affiliated with any
 of them. The packaging itself is MIT. Details, image digests and the full
@@ -155,8 +160,8 @@ component list: **[NOTICE.md](NOTICE.md)**.
 
 ```bash
 scripts/build.sh                     # current version from tosapp.json, x86_64
-scripts/build.sh 26.3-7 aarch64      # one architecture, explicit version
-scripts/build-dual.sh 26.3-7         # both architectures + official check
+scripts/build.sh 26.3-8 aarch64      # one architecture, explicit version
+scripts/build-dual.sh 26.3-8         # both architectures + official check
 ```
 
 `build.sh` stages the four files, substitutes `@@VERSION@@`/`@@PLATFORM@@`,
@@ -190,11 +195,11 @@ everything down. It never touches production data or the production port.
 ## Store submission
 
 1. Public GitHub repo (packaging code + docs).
-2. Release tag `v26.3-7` with assets `nzbgetdocker_x86_64.tar.gz` +
+2. Release tag `v26.3-8` with assets `nzbgetdocker_x86_64.tar.gz` +
    `.sha256` and `nzbgetdocker_aarch64.tar.gz` + `.sha256`.
 3. Developer platform: app id `nzbgetdocker`, package type Docker, repository
    URL, one App record per architecture.
-4. Version `26.3-7` for `x86_64` and for `aarch64`, then review.
+4. Version `26.3-8` for `x86_64` and for `aarch64`, then review.
 
 ## Limitations
 
@@ -205,8 +210,9 @@ everything down. It never touches production data or the production port.
 - TOS Docker applications cannot mount shared folders: downloads stay in
   `/Volume1/DockerAppData/nzbgetdocker/downloads/`. Move them out with File
   Manager or edit the generated compose file after installation.
-- The web login is generated per install and printed in the container log; if
-  you lose it, read `config/nzbget.conf` (`ControlPassword`) or reset it there.
+- The web login is generated per install and written to
+  `config/control-password.txt` (0600), not to the container log; if you lose it,
+  read `config/nzbget.conf` (`ControlPassword`) or reset it there.
 
 ---
 

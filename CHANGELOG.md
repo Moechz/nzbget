@@ -2,6 +2,55 @@
 
 All notable user-visible changes to the NZBGet TOS application package.
 
+## 26.3-8 — 2026-12-01
+
+Re-review remediation for the 26.3-7 (aarch64) on-hold notice: **T1** (high or
+critical CVE) plus **P2**, which the reviewer raised in the same table and which
+blocks the resubmission. One package pair covers both architectures; port 8017
+is unchanged.
+
+### T1 — high-severity CVEs in the base image
+- The review mail named no CVE number, component or scan report (the report was
+  an attachment and did not reach the packager). The image shipped in 26.3-7
+  (`26.3.20261120`, LinuxServer `v26.3-ls273`) contains **libxml2 2.13.9-r3**.
+  An OSV query for that exact Alpine 3.24 version returns **12 open CVE
+  entries**, several of them CVSS 7.8 high (CVE-2026-11979, CVE-2026-86138,
+  CVE-2026-86139, CVE-2026-86140, CVE-2026-86142, CVE-2026-86143); it is the
+  only vulnerable package in the image.
+- Image upgraded to `linuxserver/nzbget:26.3.20261127` (LinuxServer
+  `v26.3-ls274`, built 2026-11-27), pinned by index digest
+  `sha256:c2c2d92d62e6c1c2ed054fc0bbfc9ca3629b38ba7d10714af0031a46ea92e18d`.
+  It ships **libxml2 2.13.9-r5** (all 12 fixed) and also updates expat
+  2.10.0 → 2.11.0, libffi 3.5.2 → 3.8.2, python3 3.14.10-r1 → -r2 and zstd
+  1.5.7 → 1.6.0.
+- Re-check of all 72 installed Alpine packages in the new image through the OSV
+  API: **no known vulnerability**. NZBGet itself stays at 26.3, the current
+  upstream release (upstream has published no 26.4).
+
+### P2 — help pointed at a source-browsing page (blocking)
+- `help` was `github.com/Moechz/nzbget/blob/main/PRIVACY.md`, which the reviewer
+  rejected. Added `docs/index.md` (install, first login, add provider, ports,
+  data, backup, update, uninstall, troubleshooting) and published it with GitHub
+  Pages; `help` is now <https://moechz.github.io/nzbget/> — anonymous HTTP 200,
+  rendered HTML, no sign-in.
+- `tools/verify.py` now fails the build if `help` is not https, is a private or
+  loopback address, a `file:`/relative path, or a `blob|tree|raw` URL on a
+  code-hosting site.
+
+### F10 — sensitive information in logs
+- The wrapper no longer prints the generated control password. It is written to
+  `config/control-password.txt` (mode 0600) and the log only names that file;
+  `nzbget.conf` still stores it for the API. The container log therefore carries
+  no credential.
+
+### F9 / F11 — documented (not code-fixable in a Docker package)
+- F9: the service already uses `restart: unless-stopped`; recovery after a NAS
+  restart additionally needs DockerEngine and the App Center auto-start setting,
+  which a package cannot control. README and the help page state this.
+- F11: Docker packages have no uninstall hook. README, PRIVACY and the help page
+  spell out that uninstalling keeps `DockerAppData/nzbgetdocker/` and that
+  deleting that folder removes configuration, queue, logs and downloads.
+
 ## 26.3-7 — 2026-11-25
 
 Remediation of the App Center listing review of 26.3-5 (x86_64). One version

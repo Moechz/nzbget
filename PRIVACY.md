@@ -1,8 +1,8 @@
 # Privacy Policy — NZBGet for TerraMaster TOS 7
 
-**Package:** `nzbgetdocker` · **Version:** 26.3-7 · **Effective:** 2026-11-25
+**Package:** `nzbgetdocker` · **Version:** 26.3-8 · **Effective:** 2026-12-01
 **Upstream software:** NZBGet 26.3 (<https://github.com/nzbgetcom/nzbget>, GPL-2.0)
-**Container image:** `linuxserver/nzbget:26.3.20261120` (Docker Hub, used unmodified)
+**Container image:** `linuxserver/nzbget:26.3.20261127` (Docker Hub, used unmodified, pinned by index digest)
 
 This policy describes what this application package stores, where it is stored,
 what leaves the NAS, and how you can access, correct or delete it. It covers the
@@ -26,6 +26,7 @@ Everything the application writes lives below the application data directory:
 /Volume1/DockerAppData/nzbgetdocker/          (host)
 ├── config/                                    -> /config      (inside the container)
 │   ├── nzbget.conf          all settings, plain text, mode 0600 (directory 0700)
+│   ├── control-password.txt generated web login, mode 0600
 │   ├── nzbget-YYYY-MM-DD.log rotating log, RotateLog=3 keeps three days
 │   ├── queue/               download queue and history database
 │   ├── nzb/                 NZB files you added, until processed or deleted
@@ -41,7 +42,7 @@ Everything the application writes lives below the application data directory:
 | Data | Why it is there |
 |---|---|
 | Usenet news-server host, port, user name and **password**, TLS/cipher settings | authenticate against the provider you configure |
-| Control user name and **control password** (randomly generated on first start) | web UI / API login |
+| Control user name and **control password** (randomly generated on first start, also in `control-password.txt`, mode 0600) | web UI / API login |
 | RSS feed and indexer URLs, and their user names/passwords if you set them | fetch NZBs from feeds |
 | E-mail notification server, port, sender, recipient and **SMTP password** (only if you enable notifications) | send notification e-mails |
 | News-server level, retention, connection count, categories, paths, script order | the downloader's own settings |
@@ -95,11 +96,13 @@ credentials you type, and clearing them is a browser setting. Requests from
 NZBGet's `AuthorizedIP` default; all other clients must authenticate.
 
 The control password is **generated randomly on first start** and written to
-`nzbget.conf`; the well-known default of the upstream image can no longer be
-used (the wrapper compares the stored value with the value in the image's own
-template and replaces it; the string is not repeated in this package). The generated password is printed once in the container log
-(`docker logs nzbgetdocker`) so that you can retrieve it, and you can change it
-under Settings → Security.
+`nzbget.conf` and to `config/control-password.txt` (both mode 0600); the
+well-known default of the upstream image can no longer be used (the wrapper
+compares the stored value with the value in the image's own template and
+replaces it; the string is not repeated in this package). The password is
+**never written to the container log**; read `control-password.txt` in File
+Manager (or `docker exec nzbgetdocker cat /config/control-password.txt`) and
+change it under Settings → Security.
 
 ## 6. Retention
 
@@ -109,7 +112,7 @@ under Settings → Security.
 | queue and history | kept until you delete the entries in the UI or delete the data folder; the default `KeepHistory=30` drops history records after 30 days |
 | NZB files in `config/nzb/` | until NZBGet has processed them (the default archive action is `delete`), or until you delete them |
 | rotating log `config/nzbget-YYYY-MM-DD.log` | **3 days** (`RotateLog=3`, the upstream default); older files are deleted automatically |
-| `docker logs nzbgetdocker` | until the container is recreated or your Docker log rotation removes them |
+| `docker logs nzbgetdocker` | until the container is recreated or your Docker log rotation removes them (the generated control password is never written there) |
 | `downloads/completed/`, `downloads/intermediate/` | until you delete them in the UI, in File Manager, or by deleting the data folder |
 | installed scripts/extensions in `config/scripts/` | until you uninstall them or delete the data folder |
 
